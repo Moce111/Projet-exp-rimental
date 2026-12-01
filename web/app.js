@@ -19,7 +19,22 @@ const sessionId = crypto.randomUUID();
 let participantId = "";
 let rows = [], queue = [], stats = {}, continuum, lowLabel, highLabel, sameKey, diffKey, lowKey, highKey;
 
-function shuffle(a) { return a.sort(() => Math.random() - .5); }
+// Mélange de Fisher-Yates : chaque ordre a la même probabilité.
+// (L'ancienne version, a.sort(() => Math.random() - .5), était biaisée : les
+// éléments restaient près de leur position d'origine, si bien que les 30 premiers
+// essais de l'expérience 1 contenaient ~70 % de paires identiques au lieu de 50 %.)
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+// Tire n essais en gardant la proportion identiques / différents prévue (50/50).
+function balancedSample(trials, n) {
+  const same = shuffle(trials.filter(t => t.same)), diff = shuffle(trials.filter(t => !t.same));
+  return shuffle([...same.slice(0, Math.ceil(n / 2)), ...diff.slice(0, Math.floor(n / 2))]);
+}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------------------------------------------------------------------------
@@ -234,6 +249,16 @@ function computeScores() {
   ];
 }
 
+function downloadCSV() {
+  const cols = ["session","participant","continuum","key_mapping","phase","trial","stim1","stim2","f1","f2","semitones","degree","pair_type","response_key","response","correct","rt_ms","rating_1to5","payload_json"];
+  const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [cols.join(","), ...rows.map(r => cols.map(c => esc(c === "payload_json" ? JSON.stringify(r) : r[c])).join(","))];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" }));
+  a.download = `perception_musicale_${participantId || "anonyme"}.csv`;
+  a.click();
+}
+
 function showResults(scores) {
   view({ title: "Merci pour votre participation !", text: "Vos réponses ont été enregistrées. Voici vos résultats :" });
   screenEl.querySelectorAll(".status, .choices").forEach(n => n.remove());
@@ -246,6 +271,14 @@ function showResults(scores) {
     fill.style.width = `${s.value}%`; bar.append(fill);
     item.append(head, bar, el("div", "score-detail", s.detail));
     list.append(item);
+  }
+  if (!ENDPOINT) {
+    // Mode local (pas de Google Sheet configuré) : les réponses sont téléchargées en CSV.
+    const b = el("button", "choice"); b.type = "button";
+    b.append(el("span", "label", "Télécharger mes réponses (CSV)"));
+    b.addEventListener("click", downloadCSV);
+    screenEl.append(list, b);
+    return;
   }
   screenEl.append(list, el("div", "text score-end", "Vous pouvez fermer cette page."));
 }
@@ -272,7 +305,6 @@ async function askParticipantId() {
 }
 
 async function main() {
-  if (!ENDPOINT) throw new Error("L'URL Google Sheets n'est pas configurée.");
   setup();
   participantId = await askParticipantId();
   await instruction("Bienvenue", "Vous allez écouter des sons et répondre avec les boutons à l'écran ou avec les touches du clavier indiquées sur les boutons.\n\nDurée totale : environ 7 minutes.\nUtilisez un casque ou des écouteurs. Répondez spontanément.\n\nVos réponses sont enregistrées au fur et à mesure.");
@@ -302,14 +334,15 @@ async function main() {
   noteFreqs.forEach((f, i) => { for (let n=0;n<7;n++) e1.push({f1:f,f2:f,l1:noteNames[i],l2:noteNames[i],same:true}); });
   for (let i=0;i<8;i++) for (let j=i+1;j<8;j++) e1.push({f1:noteFreqs[i],f2:noteFreqs[j],l1:noteNames[i],l2:noteNames[j],semis:noteSemis[j]-noteSemis[i],degree:j-i+1,same:false});
   await instruction("Expérience 1 : notes identiques ou différentes", "Les deux sons sont-ils identiques ou différents ?\n\nRépondez vite et précisément.");
-  await runPairPhase("exp1_discrimination", "Expérience 1", shuffle(e1).slice(0, N_EXP1), tone1Dur, 3000);
+  await runPairPhase("exp1_discrimination", "Expérience 1", balancedSample(e1, N_EXP1), tone1Dur, 3000);
 
   const e2 = []; [1,3,5,7,9].forEach(i => { for(let n=0;n<8;n++) e2.push({i1:i,i2:i,same:true}); });
   for(let i=1;i<=7;i+=2) for(let n=0;n<5;n++) { e2.push({i1:i,i2:i+2,same:false,pairType:`D${i}${i+2}`},{i1:i+2,i2:i,same:false,pairType:`D${i}${i+2}`}); }
   await instruction("Expérience 2 : sons proches", "Même consigne : les deux sons sont-ils identiques ou différents ?");
-  await runPairPhase("exp2_discrimination", "Expérience 2", shuffle(e2).slice(0, N_EXP2).map(t => ({...t,f1:window.contFreqs[t.i1-1],f2:window.contFreqs[t.i2-1],stim1:t.i1,stim2:t.i2})), tone2Dur, 3000);
+  await runPairPhase("exp2_discrimination", "Expérience 2", balancedSample(e2, N_EXP2).map(t => ({...t,f1:window.contFreqs[t.i1-1],f2:window.contFreqs[t.i2-1],stim1:t.i1,stim2:t.i2})), tone2Dur, 3000);
 
-  const ids = shuffle(Array.from({length:9},(_,i)=>i+1).flatMap(i=>Array(10).fill(i))).slice(0, N_IDENT);
+  // 3 présentations de chaque pas (27 essais) + 1 de plus pour les pas 4, 5, 6 proches de la frontière = 30.
+  const ids = shuffle([...Array.from({length:9},(_,i)=>i+1).flatMap(i=>Array(3).fill(i)), 4, 5, 6]);
   await instruction("Identification des notes", `Vous allez entendre une seule note.\nEst-ce un « ${lowLabel} » ou un « ${highLabel} » ?\n\nCertains sons se situent entre ces deux notes : choisissez celle qui vous semble la plus proche.\nRépondez avec votre première impression.`);
   for (let i=0;i<ids.length;i++) {
     const idx = ids[i], r = await singleTrial(window.contFreqs[idx-1], 5000, { label: "Identification", i: i + 1, n: ids.length });
@@ -318,6 +351,7 @@ async function main() {
   flush();
 
   const e3=[]; [1,2,3,4,5,7,12].forEach(n=>{const ratio=2**(n/12); e3.push({f1:262.29,f2:262.29*ratio,semis:n,dir:"up"},{f1:330.87,f2:330.87*ratio,semis:n,dir:"up"},{f1:524.42,f2:524.42/ratio,semis:n,dir:"down"});});
+  shuffle(e3);   // ordre aléatoire (la première version présentait les intervalles du plus petit au plus grand)
   await instruction("Expérience 3 : distance entre les notes", "Vous allez entendre deux notes.\nIndiquez si elles vous semblent proches ou éloignées, de 1 (très proches) à 5 (très éloignées).");
   for (let i=0;i<e3.length;i++) {
     const r = await distanceTrial(e3[i].f1, e3[i].f2, { label: "Expérience 3", i: i + 1, n: e3.length });

@@ -1,0 +1,106 @@
+====================================================================== 
+ÉCHANTILLON
+======================================================================
+Participants : 38
+Continuum : {'A4-B4': 21, 'C4-D4': 17}
+Touches : {'J=same;F=diff': 19, 'F=same;J=diff': 19}
+Appareil : {'tactile': 25, 'ordinateur': 11, 'inconnu': 2}
+Musique >= 3 ans : {'oui': 30, 'non': 6, 'inconnu': 2}
+Instrument/chant : {'oui': 33, 'non': 3, 'inconnu': 2}
+Solfège : {'oui': 28, 'non': 8, 'inconnu': 2}
+Français langue maternelle : {'oui': 36, 'inconnu': 2}
+Audition normale déclarée : {'oui': 34, 'inconnu': 2, 'non': 2}
+
+====================================================================== 
+EXPÉRIENCE 1 : notes identiques ou différentes
+======================================================================
+Essais sans réponse (exclus) : 13 sur 1140
+Proportion d'essais « identiques » présentés : 0.69 (attendu 0.50 ; voir le biais de la fonction shuffle dans le README)
+Essais « différents » par participant : min 0 médiane 8 max 20
+  Taux de réussite, paires diff : 0.983 (n = 351)
+  Taux de réussite, paires same : 0.927 (n = 776)
+Paires différentes, par intervalle (degré 2 = seconde ... 8 = octave) :
+         sum  count   taux  ic_bas  ic_haut
+degree                                     
+2.0     89.0     92  0.967   0.908    0.989
+3.0     68.0     69  0.986   0.922    0.997
+4.0     60.0     61  0.984   0.913    0.997
+5.0     55.0     56  0.982   0.906    0.997
+6.0     41.0     41  1.000   0.914    1.000
+7.0     28.0     28  1.000   0.879    1.000
+8.0      4.0      4  1.000   0.510    1.000
+GEE réussite ~ intervalle : rapport de cotes par degré = 1.55, p = 0.130
+GEE secondes vs autres intervalles : rapport de cotes = 0.35, p = 0.257
+Temps de réponse (bonnes réponses) ~ intervalle : rho de Spearman = -0.09, p = 0.094
+Article (Mandarins, non-musiciens) : 0.87 pour les secondes, 0.94-0.97 pour les autres intervalles.
+
+====================================================================== 
+EXPÉRIENCE 2a : discrimination sur le continuum
+======================================================================
+            mean        count      
+continuum  A4-B4  C4-D4 A4-B4 C4-D4
+pair_type                          
+same       0.954  0.928   305   250
+D13        0.949  0.915    79    71
+D35        0.960  0.906    50    53
+D57        0.936  0.917    94    60
+D79        0.980  0.944   101    72
+Score P (formule de l'article, P(S) = P(D) = 0.5), A4-B4 : {'D13': 0.952, 'D35': 0.957, 'D57': 0.945, 'D79': 0.967}
+Score P (formule de l'article, P(S) = P(D) = 0.5), C4-D4 : {'D13': 0.922, 'D35': 0.917, 'D57': 0.922, 'D79': 0.936}
+GEE réussite ~ paire x continuum (paires différentes) :
+=============================================================================================================
+                                                coef    std err          z      P>|z|      [0.025      0.975]
+-------------------------------------------------------------------------------------------------------------
+Intercept                                     2.9312      0.426      6.879      0.000       2.096       3.766
+C(pair_type)[T.D35]                           0.2469      0.856      0.288      0.773      -1.430       1.924
+C(pair_type)[T.D57]                          -0.2456      0.747     -0.329      0.742      -1.710       1.219
+C(pair_type)[T.D79]                           0.9708      0.771      1.259      0.208      -0.541       2.482
+C(continuum)[T.C4-D4]                        -0.5486      0.574     -0.956      0.339      -1.673       0.576
+C(pair_type)[T.D35]:C(continuum)[T.C4-D4]    -0.3677      0.967     -0.380      0.704      -2.263       1.527
+C(pair_type)[T.D57]:C(continuum)[T.C4-D4]     0.2609      1.016      0.257      0.797      -1.731       2.252
+C(pair_type)[T.D79]:C(continuum)[T.C4-D4]    -0.5202      0.925     -0.562      0.574      -2.333       1.293
+=============================================================================================================
+D35 (à cheval sur la frontière) vs autres paires : rapport de cotes = 0.82, p = 0.497
+Effet de l'appareil (téléphone vs ordinateur) : rapport de cotes = 0.08, p = 0.0003
+Taux de réussite par appareil : {'inconnu': 0.85, 'ordinateur': 0.994, 'tactile': 0.926}
+
+====================================================================== 
+EXPÉRIENCE 2b : identification (do/ré ou la/si)
+======================================================================
+Essais sans réponse (exclus) : 13
+           mean       count      
+continuum A4-B4 C4-D4 A4-B4 C4-D4
+pas                              
+1          0.07  0.10    94    73
+2          0.20  0.23    65    65
+3          0.28  0.36    57    64
+4          0.42  0.52    65    66
+5          0.57  0.64    61    58
+6          0.78  0.67    54    43
+7          0.79  0.77    78    39
+8          0.82  0.83    85    42
+9          0.89  0.98    65    53
+A4-B4 : frontière (50 %) au pas 4.66, pente logistique = 0.56 (p = 7.9e-06), 21 participants
+C4-D4 : frontière (50 %) au pas 4.25, pente logistique = 0.56 (p = 7.7e-10), 17 participants
+Différence de pente entre continua : p = 0.998
+Article : frontière 4.25 (C4-D4) et 4.77 (A4-B4) ; pente plus forte pour C4-D4.
+
+====================================================================== 
+EXPÉRIENCE 3 : distance subjective (1 à 5)
+======================================================================
+Ordre de présentation identique pour tous (intervalles croissants) : True
+           mean   std  count
+semitones                   
+1.0        2.10  0.81    114
+2.0        2.74  0.90    114
+3.0        3.28  0.83    114
+4.0        3.37  1.07    114
+5.0        3.62  1.00    114
+7.0        4.20  0.84    114
+12.0       4.76  0.55    114
+Friedman (effet de l'intervalle) : FriedmanchisquareResult(statistic=np.float64(153.37611056268497), pvalue=np.float64(1.4946903118351824e-30))
+Rho de Spearman par participant : médiane 0.79 (min 0.13, max 0.97)
+Octave vs quinte : différence moyenne 0.56, Wilcoxon p = 6.6e-05
+Part de « 5 » pour l'octave : 0.82
+Log-vraisemblance : demi-tons -1029.6 ; log(demi-tons) -992.0 ; rang dans la séquence -1001.1 (plus élevé = meilleur ajustement)
+=> la note suit aussi bien le rang de présentation que la taille de l'intervalle : l'ordre fixe empêche de séparer les deux explications.

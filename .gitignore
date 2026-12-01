@@ -4,3 +4,9 @@
 # Fichiers système
 .DS_Store
 Thumbs.db
+
+# Export brut (identifiants, horodatage, navigateur) : ne pas publier
+Exp*rience*Sheet*.csv
+data_brutes/
+_site/
+__pycache__/

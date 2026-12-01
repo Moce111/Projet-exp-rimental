@@ -1,0 +1,15 @@
+title: Perception des notes de musique chez des auditeurs francophones
+description: Réplication adaptée de Liang et al. (2025) et estimation de la distance entre deux notes
+theme: jekyll-theme-cayman
+lang: fr
+exclude:
+  - main.go
+  - go.mod
+  - go.sum
+  - cmd
+  - Dockerfile
+  - google-apps-script
+  - analysis/anonymiser.py
+  - analysis/analyse.py
+  - analysis/requirements.txt
+  - vendor
