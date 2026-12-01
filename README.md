@@ -4,6 +4,7 @@ Projet expérimental de sciences cognitives : réplication adaptée de
 Liang et al. (2025), suivie d'une extension sur la **distance perçue entre deux notes**.
 
 - **Passer l'expérience** (navigateur, ~7 min, casque conseillé) : [ouvrir l'expérience](./web/)
+- **Version courte** (expérience 3 seule, ~3 min, ordre aléatoire) : [ouvrir la version courte](./web/court/)
 - **Données anonymisées** : [`data/donnees_anonymisees.csv`](./data/donnees_anonymisees.csv)
 - **Analyse reproductible** : [`analysis/analyse.py`](./analysis/analyse.py), résultats bruts dans [`analysis/resultats.txt`](./analysis/resultats.txt)
 - **Installation et lancement** : [INSTALLATION.md](./INSTALLATION.md)
@@ -217,6 +218,9 @@ La version actuelle de [`web/app.js`](./web/app.js) corrige ces problèmes.
   différents.
 - **Exp. 2b :** chaque pas est présenté 3 fois, et 4 fois près de la frontière (pas 4 à 6).
 - **Exp. 3 :** l'ordre est aléatoire.
+- **Version courte :** la page [`web/court/`](./web/court/) ne contient que l'expérience 3, pour une seconde collecte
+  permettant de comparer ordre fixe et ordre aléatoire. Chaque ligne de données indique maintenant la version
+  (`v2-complet` ou `v2-court`) et si la personne avait déjà participé.
 - **Mode local :** sans Google Sheet configuré, les réponses sont proposées en téléchargement
   CSV à la fin, ce qui permet de faire passer l'expérience hors ligne sur n'importe quel
   ordinateur.

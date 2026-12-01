@@ -9,7 +9,4 @@ exclude:
   - cmd
   - Dockerfile
   - google-apps-script
-  - analysis/anonymiser.py
-  - analysis/analyse.py
-  - analysis/requirements.txt
   - vendor

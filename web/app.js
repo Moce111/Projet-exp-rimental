@@ -4,6 +4,9 @@
 // Paramètres
 // ---------------------------------------------------------------------------
 const ENDPOINT = window.GOOGLE_SHEETS_ENDPOINT;
+// Version courte (web/court/) : questionnaire + expérience 3 seulement.
+const SHORT = window.SHORT_VERSION === true;
+const VERSION = SHORT ? "v2-court" : "v2-complet";   // enregistrée sur chaque ligne
 const toneLevel = 0.08, tone1Dur = 600, tone2Dur = 600, gapDur = 500;
 const FEEDBACK_MS = 450;          // durée d'affichage du « ✓ Réponse enregistrée »
 const N_EXP1 = 30;                // essais expérience 1 (notes identiques / différentes)
@@ -139,7 +142,7 @@ async function instruction(title, text) {
 // si la personne quitte ou change d'onglet en cours de route.
 // ---------------------------------------------------------------------------
 function logRow(row) {
-  const r = { session: sessionId, participant: participantId, continuum, key_mapping: `${sameKey}=same;${diffKey}=diff`, ...row };
+  const r = { session: sessionId, participant: participantId, version: VERSION, continuum, key_mapping: `${sameKey}=same;${diffKey}=diff`, ...row };
   rows.push(r); queue.push(r);
 }
 async function flush(onLeave = false) {
@@ -241,12 +244,13 @@ function computeScores() {
     pairs++; pts += big.rating_1to5 > small.rating_1to5 ? 1 : big.rating_1to5 === small.rating_1to5 ? .5 : 0;
   }
 
-  return [
+  const all = [
     { id: "exp1", label: "Expérience 1 : notes identiques ou différentes", value: pct(ok1, e1.length), detail: `${ok1} bonnes réponses sur ${e1.length}` },
     { id: "exp2", label: "Expérience 2 : sons proches", value: pct(ok2, e2.length), detail: `${ok2} bonnes réponses sur ${e2.length}` },
     { id: "identification", label: "Identification des notes", value: pct(okId, id.length), detail: `${okId} sons sur ${id.length} attribués à la note la plus proche` },
     { id: "exp3", label: "Expérience 3 : distance entre les notes", value: pct(pts, pairs), detail: "Cohérence entre vos notes et les écarts réels (50 % = hasard)" }
   ];
+  return SHORT ? all.filter(s => s.id === "exp3") : all;
 }
 
 function downloadCSV() {
@@ -307,10 +311,10 @@ async function askParticipantId() {
 async function main() {
   setup();
   participantId = await askParticipantId();
-  await instruction("Bienvenue", "Vous allez écouter des sons et répondre avec les boutons à l'écran ou avec les touches du clavier indiquées sur les boutons.\n\nDurée totale : environ 7 minutes.\nUtilisez un casque ou des écouteurs. Répondez spontanément.\n\nVos réponses sont enregistrées au fur et à mesure.");
+  await instruction("Bienvenue", `Vous allez écouter des sons et répondre avec les boutons à l'écran ou avec les touches du clavier indiquées sur les boutons.\n\nDurée totale : environ ${SHORT ? "3" : "7"} minutes.\nUtilisez un casque ou des écouteurs. Répondez spontanément.\n\nVos réponses sont enregistrées au fur et à mesure.`);
 
   const profile = {};
-  const questions = [["instrument","Avez-vous déjà joué d'un instrument ou pratiqué le chant ?"],["solfege","Avez-vous suivi des cours de solfège ?"],["years","Avez-vous pratiqué la musique pendant au moins trois ans ?"],["frenchNative","Le français est-il votre langue maternelle ?"],["hearingOK","Pensez-vous avoir une audition normale ?"]];
+  const questions = [["alreadyDone","Avez-vous déjà participé à cette expérience sur les notes de musique (version longue ou courte) ?"],["instrument","Avez-vous déjà joué d'un instrument ou pratiqué le chant ?"],["solfege","Avez-vous suivi des cours de solfège ?"],["years","Avez-vous pratiqué la musique pendant au moins trois ans ?"],["frenchNative","Le français est-il votre langue maternelle ?"],["hearingOK","Pensez-vous avoir une audition normale ?"]];
   for (let i = 0; i < questions.length; i++) {
     const [key, q] = questions[i];
     const r = await view({ progress: { label: "Questionnaire", i: i + 1, n: questions.length }, text: q,
@@ -326,6 +330,7 @@ async function main() {
     options: [{ key: "SPACE", label: "Écouter un son" }, { key: "ENTER", label: "Continuer" }] });
   while ((await vol.wait(0, false)).key === "SPACE") playTone(440, 800);
 
+  if (!SHORT) {   // version complète : entraînement, expériences 1 et 2
   const practice = shuffle([1,1,3,3,5,5].map((i, n) => ({ f1: window.contFreqs[i-1], f2: n % 2 ? window.contFreqs[i] : window.contFreqs[i-1], same: !(n % 2) })));
   await instruction("Entraînement", "Vous allez entendre deux sons.\nIndiquez s'ils sont identiques ou différents, après le deuxième son.\n\nRépondez vite : le temps de réponse est limité.");
   await runPairPhase("practice", "Entraînement", practice, tone1Dur, 1500);
@@ -349,12 +354,13 @@ async function main() {
     logRow({phase:"exp2_identification",trial:i+1,stim1:idx,f1:window.contFreqs[idx-1],response_key:r.key||"none",response:r.key===lowKey?lowLabel:r.key===highKey?highLabel:"aucune_reponse",rt_ms:r.rt,correct:-1,rating_1to5:-1});
   }
   flush();
+  }
 
   const e3=[]; [1,2,3,4,5,7,12].forEach(n=>{const ratio=2**(n/12); e3.push({f1:262.29,f2:262.29*ratio,semis:n,dir:"up"},{f1:330.87,f2:330.87*ratio,semis:n,dir:"up"},{f1:524.42,f2:524.42/ratio,semis:n,dir:"down"});});
   shuffle(e3);   // ordre aléatoire (la première version présentait les intervalles du plus petit au plus grand)
-  await instruction("Expérience 3 : distance entre les notes", "Vous allez entendre deux notes.\nIndiquez si elles vous semblent proches ou éloignées, de 1 (très proches) à 5 (très éloignées).");
+  await instruction(SHORT ? "Distance entre les notes" : "Expérience 3 : distance entre les notes", "Vous allez entendre deux notes.\nIndiquez si elles vous semblent proches ou éloignées, de 1 (très proches) à 5 (très éloignées).");
   for (let i=0;i<e3.length;i++) {
-    const r = await distanceTrial(e3[i].f1, e3[i].f2, { label: "Expérience 3", i: i + 1, n: e3.length });
+    const r = await distanceTrial(e3[i].f1, e3[i].f2, { label: SHORT ? "Distance" : "Expérience 3", i: i + 1, n: e3.length });
     logRow({phase:"exp3_distance",trial:i+1,f1:e3[i].f1,f2:e3[i].f2,semitones:e3[i].semis,pair_type:e3[i].dir,response_key:r.key,response:r.key,rt_ms:r.rt,correct:-1,rating_1to5:RATINGS.findIndex(x => x[0] === r.key)+1});
   }
   const scores = computeScores();
